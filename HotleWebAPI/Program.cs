@@ -1,32 +1,79 @@
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddDbContext<HotelDb>(options =>
+{
+    options.UseSqlite(builder.Configuration.GetConnectionString("Sqlite"));
+});
+builder.Services.AddScoped<IHotelRepository, HotelRepository>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-
-var summaries = new[]
+if (app.Environment.IsDevelopment())
 {
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+    app.UseSwagger();
+    app.UseSwaggerUI();
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<HotelDb>();
+    db.Database.EnsureCreated();
+}
 
-app.MapGet("/weatherforecast", () =>
+app.MapGet("/hotels", async (IHotelRepository repository) =>
+    Results.Ok(await repository.GetHotelsAsync()))
+    .Produces<List<Hotel>>(StatusCodes.Status200OK)
+    .WithName("GetAllHotels")
+    .WithTags("Getters");
+
+app.MapGet("/hotels/{id}", async (int id, IHotelRepository repository) =>
+    await repository.GetHotelAsync(id) is Hotel hotel
+    ? Results.Ok(hotel)
+    : Results.NotFound())
+    .Produces<Hotel>(StatusCodes.Status200OK)
+    .WithName("GetHotel")
+    .WithTags("Getters");
+
+app.MapPost("/hotels", async ([FromBody] Hotel hotel, IHotelRepository repository) =>
 {
-    var forecast = Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateTime.Now.AddDays(index),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-});
+    await repository.InsertHotelAsync(hotel);
+    await repository.SaveAsync();
+    return Results.Created($"/hotels/{hotel.Id}", hotel);
+})
+    .Accepts<Hotel>("application/json")
+    .Produces<Hotel>(StatusCodes.Status201Created)
+    .WithName("CreateHotel")
+    .WithTags("Creators");
+
+app.MapPut("/hotels", async ([FromBody] Hotel hotel, IHotelRepository repository) =>
+{
+    await repository.UpdateHotelAsync(hotel);
+    await repository.SaveAsync();
+    return Results.NoContent();
+})
+    .Accepts<Hotel>("application/json")
+    .WithName("UpdateHotel")
+    .WithTags("Updaters");
+
+app.MapDelete("hotels/{id}", async (int id, IHotelRepository repository) =>
+{
+    await repository.DeleteHotelAsync(id);
+    await repository.SaveAsync();
+    return Results.NoContent();
+})
+    .WithName("DeleteHotel")
+    .WithTags("Deleters");
+
+app.MapGet("/hotels/search/name/{query}",
+    async (string query, IHotelRepository repository) =>
+        await repository.GetHotelsAsync(query) is IEnumerable<Hotel> hotels
+            ? Results.Ok(hotels)
+            : Results.NotFound(Array.Empty<Hotel>()))
+    .Produces<List<Hotel>>(StatusCodes.Status200OK)
+    .Produces(StatusCodes.Status404NotFound)
+    .WithName("SearchHotels")
+    .WithTags("Getters")
+    .ExcludeFromDescription();
+
+app.UseHttpsRedirection();
 
 app.Run();
-
-internal record WeatherForecast(DateTime Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}

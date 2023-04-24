@@ -6,4 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <None Include="PlatinumDev.HotelsWebAPI.csproj" />
+  </ItemGroup>
+
 </Project>

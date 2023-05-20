@@ -19,19 +19,8 @@ if (app.Environment.IsDevelopment())
     db.Database.EnsureCreated();
 }
 
-app.MapGet("/hotels", async (IHotelRepository repository) =>
-    Results.Ok(await repository.GetHotelsAsync()))
-    .Produces<List<Hotel>>(StatusCodes.Status200OK)
-    .WithName("GetAllHotels")
-    .WithTags("Getters");
 
-app.MapGet("/hotels/{id}", async (int id, IHotelRepository repository) =>
-    await repository.GetHotelAsync(id) is Hotel hotel
-    ? Results.Ok(hotel)
-    : Results.NotFound())
-    .Produces<Hotel>(StatusCodes.Status200OK)
-    .WithName("GetHotel")
-    .WithTags("Getters");
+
 
 app.MapPost("/hotels", async ([FromBody] Hotel hotel, IHotelRepository repository) =>
 {

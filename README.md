@@ -1,1 +1,1 @@
-Minimal APIs .NET 6
+Minimal APIs .NET 6 с использованием таких технологий и инструментов как: чистая архитектура, ASP NET Core 5, EF Core 5, Swagger, IdentityServer4, C#, SQLite, Fluent Validation, XUnit, NSwag Studio, Serilog, Automapper, MediatR, CQRS.
